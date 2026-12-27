@@ -2,8 +2,10 @@
 
 **The setup a coach must break.** Breakpoint profiles where professional
 VALORANT teams place their Sentinel setups on Haven and Lotus, with the
-sample size behind every claim, a one-page anti-strat card, and a Cloud9
-self-scouting mirror.
+sample size behind every claim, the direction the caster faced while
+setting up (with its own n/N consistency), a league baseline for the
+same zone, a one-page anti-strat card, and a Cloud9 self-scouting
+mirror.
 
 Built for the Cloud9 x JetBrains: Sky's The Limit Hackathon 2026
 (Category 1, VALORANT tactical scouting) from official GRID match data:
