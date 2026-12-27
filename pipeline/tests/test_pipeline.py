@@ -103,3 +103,18 @@ class TestFixedRadiusHotspots(unittest.TestCase):
             for i in idx:
                 self.assertLessEqual(((pts[i][0]-cx)**2 + (pts[i][1]-cy)**2) ** .5, 500)
             self.assertEqual(len({pts[i][2] for i in idx}), 3)
+
+
+class TestAimStats(unittest.TestCase):
+    def test_consistent_facing(self):
+        from common import aim_stats
+        stats = aim_stats([(1, 0), (1, 0.05), (0.99, -0.05), (-1, 0)])
+        self.assertEqual(stats["rounds"], 4)
+        self.assertEqual(stats["within_15deg_rounds"], 3)
+        self.assertEqual(stats["within_15deg_pct"], 75.0)
+        self.assertGreater(stats["mean_dx"], 0.99)
+
+    def test_empty_and_zero_vectors(self):
+        from common import aim_stats
+        self.assertIsNone(aim_stats([]))
+        self.assertIsNone(aim_stats([(0, 0)]))
