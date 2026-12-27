@@ -1,7 +1,7 @@
 import {
   filterClaims, formatSample, timingText, readyText, replaceText,
-  claimSentence, antiStratPicks, heatBucket, siteText, aimText, baselineText,
-} from "./logic.js?v=20261227-aim";
+  claimSentence, antiStratPicks, heatBucket, siteText, aimText, baselineText, antiStratText,
+} from "./logic.js?v=20261227-export";
 
 const HEAT = ["#38c8e8", "#2ee6a8", "#ffb02e", "#ff5c47"];
 const params = new URLSearchParams(location.search);
@@ -16,6 +16,7 @@ const state = {
   selected: 0,
 };
 let meta = null;
+let lastCard = "";
 const cache = {};
 
 const $ = (id) => document.getElementById(id);
@@ -24,7 +25,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) =>
 const titleCase = (s) => s[0].toUpperCase() + s.slice(1);
 
 async function loadMap(name) {
-  if (!cache[name]) cache[name] = await (await fetch(`data/${name}.json?v=20261227-aim`)).json();
+  if (!cache[name]) cache[name] = await (await fetch(`data/${name}.json?v=20261227-export`)).json();
   return cache[name];
 }
 
@@ -220,6 +221,9 @@ function renderAntiStrat(claims, team) {
   $("antistrat-title").textContent = self
     ? `Anti-strat card — what opponents see in ${team.name}`
     : `Anti-strat card — ${team.name} on ${titleCase(state.map)} (${state.side})`;
+  lastCard = antiStratText(claims, meta.maps[state.map].sites, {
+    teamName: team.name, map: titleCase(state.map), side: state.side, self,
+  });
   if (!picks.length) {
     $("antistrat-body").innerHTML =
       `<p class="empty">Not enough reliable sample (20+ rounds per setup) to write an honest anti-strat for this selection.</p>`;
@@ -260,6 +264,15 @@ async function render() {
 }
 
 function bind() {
+  $("export-print").addEventListener("click", () => window.print());
+  $("export-copy").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(lastCard);
+      $("export-note").textContent = "Card copied.";
+    } catch {
+      $("export-note").textContent = "Copy blocked by the browser — use Print / save PDF.";
+    }
+  });
   $("mode-opponent").addEventListener("click", () => {
     state.mode = "opponent"; state.teamId = null; state.teamName = "Fnatic"; state.selected = 0; render();
   });
@@ -287,7 +300,7 @@ function bind() {
   });
 }
 
-meta = await (await fetch("data/meta.json?v=20261227-aim")).json();
+meta = await (await fetch("data/meta.json?v=20261227-export")).json();
 renderEvidence();
 bind();
 await render();

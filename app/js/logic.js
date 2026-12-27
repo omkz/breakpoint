@@ -130,3 +130,24 @@ export function habitGap(claim) {
   if (!b) return null;
   return claim.hotspot.share - b.share;
 }
+
+/** One-page anti-strat card as plain text, for copy/print export. */
+export function antiStratText(claims, sites, { teamName, map, side, self = false }) {
+  const picks = antiStratPicks(claims);
+  const title = self
+    ? `Anti-strat card — what opponents see in ${teamName}`
+    : `Anti-strat card — ${teamName} on ${map} (${side})`;
+  if (!picks.length) return `${title}\n\nNot enough reliable sample (20+ rounds per setup) for an honest anti-strat.`;
+  const lines = [title, "Breakpoint — the setup a coach must break", ""];
+  picks.forEach((c, i) => {
+    lines.push(`${i + 1}. ${self ? "Vary or fake" : "Clear first"}: ${c.agent} ${c.ability} zone ${siteText(c, sites)} — ${formatSample(c)}`);
+    lines.push(`   ${timingText(c)}; ${readyText(c)}; ${replaceText(c)}.`);
+    const aim = aimText(c);
+    if (aim) lines.push(`   ${aim}.`);
+    const base = baselineText(c);
+    if (base) lines.push(`   ${base}.`);
+    lines.push("");
+  });
+  lines.push("Every share is rounds with a cast in a fixed 5 m zone over rounds the team fielded that agent on that side/map.");
+  return lines.join("\n");
+}

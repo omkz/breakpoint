@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Breakpoint — the setup a coach must break</title>
 <meta name="description" content="VALORANT Sentinel setup scouting from official GRID data: predictable placement zones per opponent, every claim with its sample size, plus a one-page anti-strat card and Cloud9 self-scouting.">
-<link rel="stylesheet" href="css/styles.css?v=20261227-aim">
+<link rel="stylesheet" href="css/styles.css?v=20261227-export">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 30 16 16 30 2 16Z' fill='none' stroke='%232ee6a8' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23ff5c47'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -93,6 +93,11 @@
     <div class="panel-head">
       <h2 id="antistrat-title">Anti-strat card</h2>
       <p class="panel-sub">One page for the coach: what to clear first, and what happens after you break it.</p>
+      <div class="export-row">
+        <button id="export-print" class="mode" type="button">Print / save PDF</button>
+        <button id="export-copy" class="mode" type="button">Copy card text</button>
+        <span id="export-note" class="mode-note" aria-live="polite"></span>
+      </div>
     </div>
     <div id="antistrat-body" class="antistrat-body"></div>
   </section>
@@ -114,6 +119,6 @@
   <p>Built for the Cloud9 × JetBrains hackathon, Category 1 (VAL/GC). Aggregate statistics from official GRID esports data; no raw match data ships with this demo.</p>
 </footer>
 
-<script type="module" src="js/app.js?v=20261227-aim"></script>
+<script type="module" src="js/app.js?v=20261227-export"></script>
 </body>
 </html>

@@ -172,3 +172,16 @@ footer{padding:0 clamp(.9rem,3vw,2rem) 2rem;color:var(--muted);font-size:.85rem;
   .selected-detail{grid-template-columns:repeat(3,1fr)}
   .selected-detail b{font-size:.95rem}
 }
+
+.export-row{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin-bottom:.8rem}
+@media print{
+  @page{margin:14mm}
+  body{background:#fff;color:#111}
+  .topbar,.modebar,.controls,.stage,.method,footer,.export-row{display:none!important}
+  main{padding:0;max-width:none}
+  .antistrat{border:1.5px solid #111;background:#fff;clip-path:none;margin:0}
+  .antistrat .panel-sub{color:#444}
+  .antistrat-step{background:#fff;border:1px solid #bbb;break-inside:avoid}
+  .step-no{background:#111;color:#fff;clip-path:none}
+  .antistrat-step .sample{color:#111;font-weight:700}
+}
