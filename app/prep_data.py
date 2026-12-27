@@ -118,7 +118,18 @@ def main() -> None:
                 "readyPct": tim["ready_at_round_start_pct"],
                 "hotspots": [
                     {"x": h["centroid"]["x"], "y": h["centroid"]["y"],
-                     "rounds": h["rounds_covered"], "share": h["share_pct"]}
+                     "rounds": h["rounds_covered"], "share": h["share_pct"],
+                     "aim": ({"dx": h["aim"]["mean_dx"], "dy": h["aim"]["mean_dy"],
+                              "r": h["aim"]["coherence"],
+                              "within": h["aim"]["within_15deg_rounds"],
+                              "rounds": h["aim"]["rounds"],
+                              "pct": h["aim"]["within_15deg_pct"]}
+                             if h.get("aim") else None),
+                     "base": ({"rounds": h["league_baseline"]["rounds_covered"],
+                               "n": h["league_baseline"]["rounds_present"],
+                               "share": h["league_baseline"]["share_pct"],
+                               "teams": h["league_baseline"]["teams"]}
+                              if h.get("league_baseline") else None)}
                     for h in s["hotspots"][:4]
                 ],
             })

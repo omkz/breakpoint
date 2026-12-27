@@ -1,7 +1,7 @@
 import {
   filterClaims, formatSample, timingText, readyText, replaceText,
-  claimSentence, antiStratPicks, heatBucket, siteText,
-} from "./logic.js?v=20261227";
+  claimSentence, antiStratPicks, heatBucket, siteText, aimText, baselineText,
+} from "./logic.js?v=20261227-aim";
 
 const HEAT = ["#38c8e8", "#2ee6a8", "#ffb02e", "#ff5c47"];
 const params = new URLSearchParams(location.search);
@@ -24,7 +24,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) =>
 const titleCase = (s) => s[0].toUpperCase() + s.slice(1);
 
 async function loadMap(name) {
-  if (!cache[name]) cache[name] = await (await fetch(`data/${name}.json?v=20261227`)).json();
+  if (!cache[name]) cache[name] = await (await fetch(`data/${name}.json?v=20261227-aim`)).json();
   return cache[name];
 }
 
@@ -126,7 +126,25 @@ function renderMap(claims, data) {
     : "";
   const spots = claims.map((c, i) => {
     const color = c.small ? "#5c6d78" : HEAT[heatBucket(c.hotspot.share)];
-    return `<g class="hotspot ${i === state.selected ? "selected" : ""} ${c.small ? "dim" : ""}"
+    const a = c.hotspot.aim;
+    // Facing arrow: mean caster view direction. Screen Y is flipped,
+    // so the direction's y component negates. Length/opacity follow
+    // how consistent the facing is, never decoration alone.
+    const arrow = a ? (() => {
+      const len = 620 + 520 * a.r;
+      const x1 = X(c.hotspot.x), y1 = Y(c.hotspot.y);
+      const x2 = x1 + a.dx * len, y2 = y1 - a.dy * len;
+      const ang = Math.atan2(y2 - y1, x2 - x1);
+      const head = 230;
+      const hx1 = x2 - head * Math.cos(ang - 0.42), hy1 = y2 - head * Math.sin(ang - 0.42);
+      const hx2 = x2 - head * Math.cos(ang + 0.42), hy2 = y2 - head * Math.sin(ang + 0.42);
+      const op = (0.35 + 0.65 * a.r).toFixed(2);
+      return `<g opacity="${op}" pointer-events="none">
+        <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="${i === state.selected ? 90 : 55}" stroke-linecap="round"/>
+        <polygon points="${x2},${y2} ${hx1},${hy1} ${hx2},${hy2}" fill="${color}"/>
+      </g>`;
+    })() : "";
+    return `${arrow}<g class="hotspot ${i === state.selected ? "selected" : ""} ${c.small ? "dim" : ""}"
         data-index="${i}" tabindex="0" role="button"
         aria-label="${esc(c.agent)} ${esc(c.ability)} ${formatSample(c)}">
       <title>${esc(c.agent)} ${esc(c.ability)} — ${formatSample(c)}</title>
@@ -160,7 +178,9 @@ function renderSelectedDetail(claims) {
       <small>${formatSample(c)} · ${esc(siteText(c, meta.maps[state.map].sites))}</small></div>
     <div class="stat"><b>${median}</b><span>median first setup vs round start</span></div>
     <div class="stat"><b>${c.readyPct.toFixed(1)}%</b><span>ready at round start</span></div>
-    <div class="stat"><b>${c.replace.toFixed(1)}%</b><span>re-placed in cast rounds</span></div>`;
+    <div class="stat"><b>${c.replace.toFixed(1)}%</b><span>re-placed in cast rounds</span></div>
+    ${c.hotspot.aim ? `<div class="stat"><b>${c.hotspot.aim.within}/${c.hotspot.aim.rounds}</b><span>zone rounds faced the same way (within 15°)</span></div>` : ""}
+    ${c.hotspot.base ? `<div class="stat"><b>${c.hotspot.base.share.toFixed(1)}%</b><span>league baseline in this zone (${c.hotspot.base.rounds}/${c.hotspot.base.n})</span></div>` : ""}`;
 }
 
 function renderClaims(claims, team) {
@@ -184,6 +204,8 @@ function renderClaims(claims, team) {
         <span class="chip">${esc(siteText(c, meta.maps[state.map].sites))}</span>
         <span class="chip">re-place ${c.replace.toFixed(1)}%</span>
         <span class="chip">cast in ${c.castRounds}/${c.n} rounds</span>
+        ${c.hotspot.aim ? `<span class="chip">facing ${c.hotspot.aim.within}/${c.hotspot.aim.rounds}</span>` : ""}
+        ${c.hotspot.base ? `<span class="chip">league ${c.hotspot.base.share.toFixed(1)}%</span>` : ""}
         ${c.small ? `<span class="chip warn">small sample — under 20 rounds</span>` : ""}
       </span>
       <span class="claim-sentence" style="display:block">${esc(claimSentence(c, meta.maps[state.map].sites, { self }))}</span>
@@ -208,7 +230,9 @@ function renderAntiStrat(claims, team) {
       <div class="step-no">${i + 1}</div>
       <p><strong>${self ? "Vary or fake" : "Clear first"}: ${esc(c.agent)} ${esc(c.ability)} zone ${esc(siteText(c, meta.maps[state.map].sites))}.</strong>
       <span class="sample">${formatSample(c)}</span><br>
-      ${esc(timingText(c))}; ${esc(readyText(c))}; ${esc(replaceText(c))}.</p>
+      ${esc(timingText(c))}; ${esc(readyText(c))}; ${esc(replaceText(c))}.
+      ${aimText(c) ? `${esc(aimText(c))}.` : ""}
+      ${baselineText(c) ? `${esc(baselineText(c))} — ${c.hotspot.share - c.hotspot.base.share >= 20 ? "this is their habit, not the map's obvious spot" : "close to league habit, so expect it from anyone"}.` : ""}</p>
     </div>`).join("");
 }
 
@@ -263,7 +287,7 @@ function bind() {
   });
 }
 
-meta = await (await fetch("data/meta.json?v=20261227")).json();
+meta = await (await fetch("data/meta.json?v=20261227-aim")).json();
 renderEvidence();
 bind();
 await render();

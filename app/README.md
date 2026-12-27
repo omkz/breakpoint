@@ -3,7 +3,9 @@
 VALORANT Sentinel setup scouting for the Cloud9 × JetBrains hackathon,
 Category 1 (VAL/GC). Pick an opponent, map, and side; see their most
 predictable Sentinel setup zones with the sample size behind every claim,
-a one-page anti-strat card, and a Cloud9 self-scouting mirror.
+the direction the caster faced while setting up (with its own n/N
+consistency), a league baseline for the same zone, a one-page
+anti-strat card, and a Cloud9 self-scouting mirror.
 
 Static site, no backend, no dependencies. Aggregate statistics only —
 no raw GRID match data ships with this app, and the map is an original
@@ -28,8 +30,8 @@ python3 prep_data.py   # reads ../output/sentinel_profiler.json (aggregates)
 node --test tests/logic.test.mjs
 ```
 
-Payload: `data/meta.json` ~1 KB, `data/haven.json` ~201 KB
-(~26 KB gzip), `data/lotus.json` ~275 KB (~35 KB gzip), loaded per map.
+Payload: `data/meta.json` ~1 KB, `data/haven.json` ~431 KB
+(~70 KB gzip), `data/lotus.json` ~586 KB (~92 KB gzip), loaded per map.
 
 ## Working in WebStorm (genuine JetBrains workflow)
 

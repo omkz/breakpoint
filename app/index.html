@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Breakpoint — the setup a coach must break</title>
 <meta name="description" content="VALORANT Sentinel setup scouting from official GRID data: predictable placement zones per opponent, every claim with its sample size, plus a one-page anti-strat card and Cloud9 self-scouting.">
-<link rel="stylesheet" href="css/styles.css?v=20261227">
+<link rel="stylesheet" href="css/styles.css?v=20261227-aim">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 30 16 16 30 2 16Z' fill='none' stroke='%232ee6a8' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23ff5c47'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -65,7 +65,7 @@
     <div class="map-panel">
       <div class="panel-head">
         <h2 id="map-title">Lotus — schematic</h2>
-        <p class="panel-sub">Original schematic from data bounds. Zones are where the player stood to set up (5 m radius). Site letters are calibrated against official map callout coordinates.</p>
+        <p class="panel-sub">Original schematic from data bounds. Zones are where the player stood to set up (5 m radius); arrows show the direction they faced while setting it. Site letters are calibrated against official map callout coordinates.</p>
       </div>
       <div id="map-wrap" class="map-wrap"></div>
       <div class="legend" aria-label="Heat legend">
@@ -74,6 +74,7 @@
         <span><i class="dot heat1"></i>35–50%</span>
         <span><i class="dot heat0"></i>&lt;35%</span>
         <span><i class="dot site-dot"></i>site anchor (plant cluster)</span>
+        <span>arrow = mean facing direction while setting up</span>
       </div>
       <div id="selected-detail" class="selected-detail" aria-live="polite"></div>
     </div>
@@ -102,6 +103,7 @@
       <p><strong>n/N first.</strong> Every share is rounds with a cast inside a fixed 5 m zone, over rounds where the team fielded that agent on that side and map. Slices under 20 rounds are greyed as small sample, never hidden.</p>
       <p><strong>Where, not when.</strong> The median first setup is set 13.8s before round start and 96.4% are ready at round start, so the counter is clearing the right zone — not racing the setup.</p>
       <p><strong>Re-placement matters.</strong> A setup re-placed in 4.5% of cast rounds stays broken; one re-placed in 91% comes back, so trigger it early. Re-placement counts rounds with more than one cast.</p>
+      <p><strong>Facing, with its own n/N.</strong> Arrows are the caster's view direction at cast time, averaged over the zone rounds. Every zone also reports how many of those rounds faced within 15° of that direction, and a league baseline: how often other teams use the same zone for the same ability. A habit is only a habit if it beats the baseline.</p>
       <p><strong>Honest zones.</strong> Positions are where the player stood when casting, not the placed object's endpoint. The map is an original schematic from data bounds and plant-cluster site anchors — no game artwork.</p>
     </div>
     <p class="method-foot" id="method-foot"></p>
@@ -112,6 +114,6 @@
   <p>Built for the Cloud9 × JetBrains hackathon, Category 1 (VAL/GC). Aggregate statistics from official GRID esports data; no raw match data ships with this demo.</p>
 </footer>
 
-<script type="module" src="js/app.js?v=20261227"></script>
+<script type="module" src="js/app.js?v=20261227-aim"></script>
 </body>
 </html>

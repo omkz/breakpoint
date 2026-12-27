@@ -104,3 +104,29 @@ export function heatBucket(share) {
   if (share >= 35) return 1;
   return 0;
 }
+
+/**
+ * Facing consistency: hotspot rounds where the caster faced within
+ * 15 degrees of the zone's mean facing direction. This is the
+ * player's view direction at cast time, not the placed object's
+ * own orientation.
+ */
+export function aimText(claim) {
+  const a = claim.hotspot.aim;
+  if (!a) return null;
+  return `caster faced the same way in ${a.within}/${a.rounds} zone rounds (${a.pct.toFixed(1)}% within 15°)`;
+}
+
+/** League baseline: same zone, same ability, every other team. */
+export function baselineText(claim) {
+  const b = claim.hotspot.base;
+  if (!b) return null;
+  return `other teams use this zone in ${b.rounds}/${b.n} rounds (${b.share.toFixed(1)}%)`;
+}
+
+/** Habit gap in percentage points: team share minus league baseline. */
+export function habitGap(claim) {
+  const b = claim.hotspot.base;
+  if (!b) return null;
+  return claim.hotspot.share - b.share;
+}
