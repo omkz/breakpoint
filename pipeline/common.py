@@ -132,6 +132,40 @@ def dbscan(points, eps, min_points):
     return clusters
 
 
+def aim_stats(vectors):
+    """Facing-direction consistency for one hotspot.
+
+    vectors: one (vx, vy) view direction per round (the earliest cast in
+    the zone that round). Returns the mean direction as a unit vector,
+    the mean resultant length R (1 = identical facing every round), and
+    how many rounds face within 15 degrees of that mean direction, so
+    the claim can carry its own n/N like every other claim here.
+    """
+    units = []
+    for vx, vy in vectors:
+        norm = math.hypot(vx, vy)
+        if norm > 0:
+            units.append((vx / norm, vy / norm))
+    if not units:
+        return None
+    mx = sum(u[0] for u in units) / len(units)
+    my = sum(u[1] for u in units) / len(units)
+    coherence = math.hypot(mx, my)
+    if coherence == 0:
+        return None
+    dx, dy = mx / coherence, my / coherence
+    cos15 = math.cos(math.radians(15))
+    within = sum(1 for ux, uy in units if ux * dx + uy * dy >= cos15)
+    return {
+        "rounds": len(units),
+        "mean_dx": round(dx, 4),
+        "mean_dy": round(dy, 4),
+        "coherence": round(coherence, 3),
+        "within_15deg_rounds": within,
+        "within_15deg_pct": round(100 * within / len(units), 1),
+    }
+
+
 def assign_round(round_starts, t):
     """Index of the round containing time t, or -1 if before the first."""
     return bisect.bisect_right(round_starts, t) - 1

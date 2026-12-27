@@ -1,4 +1,4 @@
-"""Sentinel setup-ability catalog for Breakpoint.
+"""Sentinel setup-ability catalog for the Breakpoint.
 
 Only placeable / setup utility is profiled. Instant or reactive abilities
 (flashes, heals, ultimates that are not placed) are excluded so every claim

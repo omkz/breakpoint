@@ -16,12 +16,20 @@ Definitions:
   buy/freeze, ready at round start).
 - Quality: only supplement casts with quality == "ok" and a position
   inside map bounds (+1 m margin) are aggregated; exclusions are counted.
+- Aim: the caster's view direction at cast time. Per hotspot we report
+  the mean facing direction and how many hotspot rounds face within
+  15 degrees of it (earliest cast per round), never the placed
+  object's own orientation.
+- League baseline: for the same zone, rounds other teams cast the same
+  ability inside it over rounds those teams fielded the agent on that
+  map/side. Separates a team's habit from the map's obvious spot.
 """
 import bisect
 import collections
 import csv
 import multiprocessing
 import json
+import math
 import pathlib
 import sys
 
@@ -29,7 +37,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from catalog import (EXPECTED_BOUNDS, HOTSPOT_MIN_ROUNDS,
                      HOTSPOT_RADIUS_CM, MAPS, POSITION_MARGIN_CM, SENTINEL_AGENTS,
                      SENTINEL_SETUP, SITE_EPS_CM, SITE_MIN_POINTS)
-from common import (assign_round, dbscan, fixed_radius_hotspots,
+from common import (aim_stats, assign_round, dbscan, fixed_radius_hotspots,
                     parse_ts, stream_jsonl_zst, timing_stats)
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -208,6 +216,7 @@ def process_series(sid):
                 and b["min"]["y"] - POSITION_MARGIN_CM <= pos["y"] <= b["max"]["y"] + POSITION_MARGIN_CM):
             stats["excluded_out_of_bounds"] += 1
             continue
+        view = (row.get("interpolated") or {}).get("view") or {}
         cast_t = parse_ts(row.get("occurred_at"))
         rnds = rounds_by_game.get(gid, [])
         idx = assign_round(round_starts.get(gid, []), cast_t) if cast_t else -1
@@ -224,9 +233,11 @@ def process_series(sid):
             continue
         key = "|".join([map_name, who["team_id"], agent, ability, side])
         slice_points[key].append([pos["x"], pos["y"], gid, idx,
-                                  cast_t - rnd["freeze_end_t"], row["player_id"]])
+                                  cast_t - rnd["freeze_end_t"], row["player_id"],
+                                  view.get("x"), view.get("y")])
         stats["casts_aggregated"] += 1
     return {
+        "cache_version": 2,
         "series_id": sid,
         "raw_sizes": [ev_path.stat().st_size, ab_path.stat().st_size],
         "rounds_by_game": rounds_by_game,
@@ -252,7 +263,8 @@ def main():
         ab_path = ROOT / "raw" / "ability" / f"{sid}.jsonl.zst"
         if cache_file.exists() and ev_path.exists() and ab_path.exists():
             cached = json.loads(cache_file.read_text(encoding="utf-8"))
-            if cached.get("raw_sizes") == [ev_path.stat().st_size, ab_path.stat().st_size]:
+            if (cached.get("cache_version") == 2
+                    and cached.get("raw_sizes") == [ev_path.stat().st_size, ab_path.stat().st_size]):
                 results.append(cached)
                 continue
         todo.append(sid)
@@ -288,9 +300,9 @@ def main():
         bounds_seen.update(result["bounds"])
         for key, pts in result["slice_points"].items():
             map_name, team_id, agent, ability, side = key.split("|")
-            for x, y, gid, idx, sec_rel, player_id in pts:
+            for x, y, gid, idx, sec_rel, player_id, vx, vy in pts:
                 slice_points[(map_name, team_id, agent, ability, side)].append(
-                    (x, y, (gid, idx), sec_rel, player_id))
+                    (x, y, (gid, idx), sec_rel, player_id, vx, vy))
         stats.update(result["stats"])
         quality_counts.update(result["quality_counts"])
         unknown_abilities.update(result["unknown_abilities"])
@@ -321,6 +333,48 @@ def main():
         team_names[g["team1_id"]] = g["team1_name"]
         team_names[g["team2_id"]] = g["team2_name"]
 
+    # League-baseline index: every cast point grouped by
+    # map/agent/ability/side on a hotspot-radius grid, so a zone query
+    # only touches nearby points.
+    baseline_groups = {}
+    for (map_name, team_id, agent, ability, side), points in slice_points.items():
+        group = baseline_groups.setdefault((map_name, agent, ability, side),
+                                           {"points": [], "grid": collections.defaultdict(list)})
+        for x, y, round_key, _sec, _pid, _vx, _vy in points:
+            i = len(group["points"])
+            group["points"].append((x, y, round_key, team_id))
+            group["grid"][(int(x // HOTSPOT_RADIUS_CM),
+                           int(y // HOTSPOT_RADIUS_CM))].append(i)
+
+    denom_totals = collections.Counter()
+    for (m, _t, a, sd), n in denom.items():
+        denom_totals[(m, a, sd)] += n
+
+    def league_baseline(map_name, agent, ability, side, team_id, cx, cy):
+        group = baseline_groups.get((map_name, agent, ability, side))
+        other_rounds = (denom_totals[(map_name, agent, side)]
+                        - denom.get((map_name, team_id, agent, side), 0))
+        if group is None or not other_rounds:
+            return None
+        gx, gy = int(cx // HOTSPOT_RADIUS_CM), int(cy // HOTSPOT_RADIUS_CM)
+        covered = set()
+        teams = set()
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                for i in group["grid"].get((gx + dx, gy + dy), ()):
+                    x, y, round_key, t = group["points"][i]
+                    if t == team_id:
+                        continue
+                    if math.hypot(x - cx, y - cy) <= HOTSPOT_RADIUS_CM:
+                        covered.add(round_key)
+                        teams.add(t)
+        return {
+            "rounds_covered": len(covered),
+            "rounds_present": other_rounds,
+            "share_pct": round(100 * len(covered) / other_rounds, 1),
+            "teams": len(teams),
+        }
+
     # Build slices with hotspots.
     slices = []
     for key in sorted(slice_points):
@@ -347,12 +401,22 @@ def main():
         for cx, cy, cl in found:
             clustered += len(cl)
             covered = len({points[i][2] for i in cl})
+            earliest = {}
+            for i in cl:
+                p = points[i]
+                if p[5] is None or p[6] is None:
+                    continue
+                if p[2] not in earliest or p[3] < earliest[p[2]][0]:
+                    earliest[p[2]] = (p[3], p[5], p[6])
             hotspots.append({
                 "centroid": {"x": round(cx), "y": round(cy)},
                 "radius_cm": HOTSPOT_RADIUS_CM,
                 "casts": len(cl),
                 "rounds_covered": covered,
                 "share_pct": round(100 * covered / n_rounds, 1) if n_rounds else None,
+                "aim": aim_stats([(vx, vy) for _sec, vx, vy in earliest.values()]),
+                "league_baseline": league_baseline(
+                    map_name, agent, ability, side, team_id, cx, cy),
             })
         slices.append({
             "map": map_name,
@@ -423,6 +487,8 @@ def main():
                 "hotspot_share_pct": "distinct rounds with a cast in the cluster / rounds_present",
                 "first_setup_timing": "seconds of first cast of the ability per player-round, relative to freeze-time end; negative = ready at round start",
                 "quality": "only supplement casts with quality=ok inside map bounds are aggregated",
+                "aim": "caster view direction at cast time; within_15deg_rounds counts hotspot rounds facing within 15 degrees of the mean direction (earliest cast per round)",
+                "league_baseline": "other teams' rounds with a cast of the same ability inside the same zone, over rounds those teams fielded the agent on that map/side",
             },
             "coverage": {
                 "series_processed": series_processed,

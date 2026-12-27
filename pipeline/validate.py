@@ -27,6 +27,7 @@ def recount_slice(target, manifest, games, roster):
     rounds_with_cast = set()
     radius_rounds = set()
     radius_casts = 0
+    aim_earliest = {}  # round -> (cast_t, vx, vy) inside the zone
     centroid = target["top_hotspot"]["centroid"]
     for sid in manifest["series_ids"]:
         wanted = {gid: g for gid, g in games.items()
@@ -92,7 +93,21 @@ def recount_slice(target, manifest, games, roster):
             if math.hypot(pos["x"] - centroid["x"], pos["y"] - centroid["y"]) <= target["top_hotspot"].get("radius_cm", 500):
                 radius_casts += 1
                 radius_rounds.add((gid, idx))
+                view = (row.get("interpolated") or {}).get("view") or {}
+                if "x" in view and "y" in view:
+                    key = (gid, idx)
+                    if key not in aim_earliest or cast_t < aim_earliest[key][0]:
+                        aim_earliest[key] = (cast_t, view["x"], view["y"])
+    aim = target["top_hotspot"].get("aim") or {}
+    cos15 = math.cos(math.radians(15))
+    aim_within = 0
+    for _t, vx, vy in aim_earliest.values():
+        norm = math.hypot(vx, vy)
+        if norm and (vx / norm) * aim.get("mean_dx", 0) + (vy / norm) * aim.get("mean_dy", 0) >= cos15:
+            aim_within += 1
     return {
+        "aim_recount_rounds": len(aim_earliest),
+        "aim_recount_within_15deg": aim_within,
         "recount_rounds_present": rounds_present,
         "recount_casts": casts,
         "recount_rounds_with_cast": len(rounds_with_cast),
@@ -120,13 +135,17 @@ def main():
             "top_hotspot": target["top_hotspot"],
             **recount,
             "share_arithmetic_ok": published_share == recomputed,
+            "aim_match": (
+                recount["aim_recount_rounds"] == (target["top_hotspot"].get("aim") or {}).get("rounds")
+                and recount["aim_recount_within_15deg"] == (target["top_hotspot"].get("aim") or {}).get("within_15deg_rounds")),
             "totals_match": (
                 recount["recount_rounds_present"] == target["rounds_present"]
                 and recount["recount_casts"] == target["casts"]
                 and recount["recount_rounds_with_cast"] == target["rounds_with_cast"]),
         })
         print(checks[-1]["claim"], "totals_match", checks[-1]["totals_match"],
-              "share_ok", checks[-1]["share_arithmetic_ok"])
+              "share_ok", checks[-1]["share_arithmetic_ok"],
+              "aim_match", checks[-1]["aim_match"])
     (ROOT / "output" / "spot_checks.json").write_text(
         json.dumps(checks, indent=1), encoding="utf-8")
 
