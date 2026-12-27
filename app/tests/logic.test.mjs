@@ -72,3 +72,13 @@ test("every shipped hotspot carries aim, nearly all carry a baseline", () => {
     assert.ok(hotspots.filter((h) => h.base).length / hotspots.length > 0.99);
   }
 });
+
+test("anti-strat card exports as plain text with n/N", async () => {
+  const { antiStratText } = await import("../js/logic.js");
+  const text = antiStratText(claimsFor("Fnatic"), meta.maps.lotus.sites,
+    { teamName: "Fnatic", map: "Lotus", side: "defense" });
+  assert.match(text, /Anti-strat card — Fnatic on Lotus \(defense\)/);
+  assert.match(text, /Clear first: Killjoy Turret zone near B site \(\d+ m\) — 41\/48 rounds · 85\.4%/);
+  assert.match(text, /40\/41 zone rounds/);
+  assert.match(text, /other teams use this zone in 229\/367 rounds/);
+});
