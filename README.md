@@ -14,6 +14,11 @@ Aggregates only — no raw match data ships in this repository, and the
 map is an original schematic. Site letters are calibrated against
 official map callout coordinates.
 
+## Live demo
+
+https://omkz.github.io/breakpoint/ — the full app, every Haven/Lotus
+team, no install. Deep links: `?team=SK%20Nebula`, `?mode=self&map=haven`.
+
 ## Run it
 
 ```bash
