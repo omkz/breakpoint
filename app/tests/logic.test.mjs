@@ -53,3 +53,22 @@ test("heat buckets", () => {
   assert.equal(heatBucket(35), 1);
   assert.equal(heatBucket(10), 0);
 });
+
+test("facing consistency carries its own n/N (Fnatic turret 40/41)", async () => {
+  const { aimText, baselineText, habitGap } = await import("../js/logic.js");
+  const [top] = claimsFor("Fnatic");
+  assert.equal(top.hotspot.aim.within, 40);
+  assert.equal(top.hotspot.aim.rounds, 41);
+  assert.match(aimText(top), /40\/41 zone rounds \(97\.6% within 15°\)/);
+  assert.match(baselineText(top), /229\/367 rounds \(62\.4%\)/);
+  assert.ok(habitGap(top) > 20);
+});
+
+test("every shipped hotspot carries aim, nearly all carry a baseline", () => {
+  for (const name of ["lotus", "haven"]) {
+    const data = JSON.parse(readFileSync(new URL(`../data/${name}.json`, import.meta.url)));
+    const hotspots = data.slices.flatMap((s) => s.hotspots);
+    assert.ok(hotspots.every((h) => h.aim && h.aim.rounds === h.rounds));
+    assert.ok(hotspots.filter((h) => h.base).length / hotspots.length > 0.99);
+  }
+});
